@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <title>REAL_BURNOUT 전체 기록</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #f0f2f5;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            text-align: center;
+            color: #1a73e8;
+        }
+
+        .nav {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        a {
+            color: #1a73e8;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: bold;
+        }
+
+        .card {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+        }
+
+        .date {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .NORMAL {
+            color: #1e8e3e;
+            font-weight: bold;
+        }
+
+        .WARNING {
+            color: #f9ab00;
+            font-weight: bold;
+        }
+
+        .BURNOUT {
+            color: #d93025;
+            font-weight: bold;
+        }
+
+        .summary-box {
+            margin-top: 15px;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.95em;
+            line-height: 1.5;
+            color: #333;
+        }
+
+        .diary-text {
+            font-style: italic;
+            color: #555;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/">🏠 분석하기</a> | <a href="/stats.html">📈 통계 보기</a>
+        </div>
+        <h1>📜 나의 전체 기록</h1>
+        <hr>
+        <div id="log-list">
+        </div>
+    </div>
+
+    <script>
+        async function loadHistory() {
+            try {
+                // 서버에서 전체 기록 데이터 가져오기
+                const response = await fetch('/api/burnout/history');
+                const data = await response.json();
+
+                const list = document.getElementById('log-list');
+
+                if (data.length === 0) {
+                    list.innerHTML = "<p style='text-align:center; color:#888;'>아직 저장된 기록이 없습니다.</p>";
+                    return;
+                }
+
+                // 최신 기록이 맨 위로 오도록 배열을 뒤집습니다 (역순 정렬)
+                data.reverse().forEach(log => {
+                    // 날짜를 보기 편하게 변환 (예: 2026. 2. 25. 오후 1:30:00)
+                    const dateObj = new Date(log.createdAt);
+                    const dateStr = dateObj.toLocaleString('ko-KR');
+
+                    // 화면에 카드 형태로 추가
+                    list.innerHTML += `
+                        <div class="card">
+                            <div class="date">📅 ${dateStr}</div>
+                            <div style="font-size: 1.1em;">
+                                AI 진단 상태: <span class="${log.state}">${log.state}</span> 
+                                (위험도: <strong>${log.riskScore}점</strong>)
+                            </div>
+                            <div class="summary-box">
+                                <div class="diary-text">" ${log.diaryText} "</div>
+                                <strong>💡 AI 요약:</strong> ${log.summary}
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (e) {
+                console.error("데이터를 불러오는데 실패했습니다.", e);
+            }
+        }
+
+        // 페이지가 열리자마자 기록 불러오기 실행
+        loadHistory();
+    </script>
+</body>
+
+</html>
