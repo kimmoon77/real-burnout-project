@@ -1,10 +1,12 @@
 package com.realburn2.real2.controller;
 
-import com.realburn2.real2.entity.DailyLog;
-import com.realburn2.real2.repository.DailyLogRepository;
+import com.realburn2.real2.dto.AnalyzeRequest;
+import com.realburn2.real2.dto.DailyLogResponse;
 import com.realburn2.real2.service.BurnoutService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -12,17 +14,15 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BurnoutController {
 
-    private final DailyLogRepository repository;
     private final BurnoutService burnoutService;
 
     @PostMapping("/analyze")
-    public DailyLog analyze(@RequestBody DailyLog log) {
-        DailyLog analyzedLog = burnoutService.analyzeAndFill(log);
-        return repository.save(analyzedLog);
+    public DailyLogResponse analyze(@Valid @RequestBody AnalyzeRequest request, Principal principal) {
+        return burnoutService.analyze(principal.getName(), request);
     }
 
     @GetMapping("/history")
-    public List<DailyLog> getHistory() {
-        return repository.findAll();
+    public List<DailyLogResponse> getHistory(Principal principal) {
+        return burnoutService.getHistory(principal.getName());
     }
 }

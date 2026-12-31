@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>로그인 - REAL_BURNOUT</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+
+<body>
+    <main class="container">
+        <h1>REAL_BURNOUT</h1>
+        <p class="guide">하루를 기록하고 번아웃 위험을 확인하세요.</p>
+        <form id="form">
+            <label>아이디
+                <input name="username" autocomplete="username" required>
+            </label>
+            <label>비밀번호
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button>로그인</button>
+            <button type="button" id="signup" class="sub">이 아이디로 가입하기</button>
+            <p class="message" id="message" role="alert"></p>
+        </form>
+    </main>
+
+    <script type="module">
+        const form = document.querySelector('#form');
+        const message = document.querySelector('#message');
+
+        async function login() {
+            await api('/api/login', { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+            location.href = '/';
+        }
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                await login();
+            } catch (e) {
+                message.textContent = e.status === 401 ? '아이디나 비밀번호가 맞지 않습니다.' : e.message;
+            }
+        });
+
+        document.querySelector('#signup').addEventListener('click', async () => {
+            if (!form.reportValidity()) return;
+            try {
+                await postJson('/api/signup', Object.fromEntries(new FormData(form)));
+                await login();
+            } catch (e) {
+                message.textContent = e.message;
+            }
+        });
+    </script>
+</body>
+
+</html>
