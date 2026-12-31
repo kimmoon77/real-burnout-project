@@ -7,7 +7,6 @@ import lombok.*;
 @Embeddable
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor
 public class Recommendation {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -16,4 +15,17 @@ public class Recommendation {
 
     @Column(nullable = false, length = 500)
     private String reason;
+
+    // 지금 화면에 보여 주는 추천인지. 예전 추천은 다시 권하지 않으려고 남겨 둔다.
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean latest = true;
+
+    public Recommendation(Content content, String reason) {
+        this.content = content;
+        this.reason = reason;
+    }
+
+    void retire() {
+        latest = false;
+    }
 }

@@ -29,7 +29,7 @@ public record DailyLogResponse(
 
     private static Work work(DailyLog log, ContentType type) {
         return log.getRecommendations().stream()
-                .filter(r -> r.getContent().getType() == type)
+                .filter(r -> r.isLatest() && r.getContent().getType() == type)
                 .findFirst()
                 .map(r -> {
                     Content content = r.getContent();

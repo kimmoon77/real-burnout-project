@@ -44,16 +44,11 @@ public class BurnoutService {
         return DailyLogResponse.from(log);
     }
 
-    /** 이미 추천한 작품을 목록에서 빼고 다시 고르게 한다. */
+    /** 이 기록에서 이미 보여 준 작품을 모두 빼고 다시 고르게 한다. */
     public DailyLogResponse recommendAgain(String username, Long logId) {
         DailyLog log = dailyLogRepository.findOneOf(logId, username)
                 .orElseThrow(LogNotFoundException::new);
-        Set<Long> used = log.getRecommendations().stream()
-                .map(r -> r.getContent().getId())
-                .collect(Collectors.toSet());
-        List<Content> candidates = contentRepository.findAll().stream()
-                .filter(content -> !used.contains(content.getId()))
-                .toList();
+        List<Content> candidates = notYetShown(log, contentRepository.findAll());
         AnalysisResponse analysis = openAiClient.analyze(new AnalyzeRequest(log.getSleepHours(), log.getWorkHours(),
                 log.getStressScore(), log.getDiaryText()), candidates);
 
@@ -65,6 +60,25 @@ public class BurnoutService {
     public List<DailyLogResponse> getHistory(String username) {
         return dailyLogRepository.findAllOf(username).stream()
                 .map(DailyLogResponse::from)
+                .toList();
+    }
+
+    /** 한 종류를 모두 보여 줬으면 지금 보이는 작품만 빼고 처음부터 다시 고른다. */
+    private static List<Content> notYetShown(DailyLog log, List<Content> contents) {
+        Set<Long> shown = log.getRecommendations().stream()
+                .map(r -> r.getContent().getId())
+                .collect(Collectors.toSet());
+        Set<Long> showingNow = log.getRecommendations().stream()
+                .filter(Recommendation::isLatest)
+                .map(r -> r.getContent().getId())
+                .collect(Collectors.toSet());
+        Set<ContentType> typesLeft = contents.stream()
+                .filter(content -> !shown.contains(content.getId()))
+                .map(Content::getType)
+                .collect(Collectors.toSet());
+        return contents.stream()
+                .filter(content -> !(typesLeft.contains(content.getType()) ? shown : showingNow)
+                        .contains(content.getId()))
                 .toList();
     }
 

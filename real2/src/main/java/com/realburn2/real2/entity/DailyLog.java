@@ -39,7 +39,7 @@ public class DailyLog {
     @Column(columnDefinition = "TEXT")
     private String summary;
 
-    // 노래, 만화, 게임이 하나씩 들어간다.
+    // 노래, 만화, 게임이 하나씩 들어가고, "다른 추천"을 누를 때마다 새로 쌓인다.
     @ElementCollection
     @CollectionTable(name = "daily_log_recommendations", joinColumns = @JoinColumn(name = "log_id"))
     private List<Recommendation> recommendations = new ArrayList<>();
@@ -60,7 +60,7 @@ public class DailyLog {
     }
 
     public void recommend(List<Recommendation> newRecommendations) {
-        recommendations.clear();
+        recommendations.forEach(Recommendation::retire);
         recommendations.addAll(newRecommendations);
     }
 }

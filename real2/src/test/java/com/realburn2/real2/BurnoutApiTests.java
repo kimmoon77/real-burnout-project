@@ -89,7 +89,21 @@ class BurnoutApiTests {
         recommendAgain("minsu").andExpect(status().isOk())
                 .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 1).getTitle()))
                 .andExpect(jsonPath("$.manga.title").value(content(ContentType.MANGA, 1).getTitle()));
+        recommendAgain("minsu")
+                .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 2).getTitle()));
         assertThat(logs.count()).isEqualTo(1);
+    }
+
+    @Test
+    void 모든_작품을_보여_준_뒤에는_처음부터_다시_고른다() throws Exception {
+        analyze("minsu", LOG.formatted("야근"));
+        long songs = contents.findAll().stream().filter(c -> c.getType() == ContentType.SONG).count();
+        for (int i = 1; i < songs; i++) {
+            recommendAgain("minsu").andExpect(status().isOk());
+        }
+
+        recommendAgain("minsu").andExpect(status().isOk())
+                .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 0).getTitle()));
     }
 
     @Test
