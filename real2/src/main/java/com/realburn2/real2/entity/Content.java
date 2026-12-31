@@ -1,9 +1,10 @@
 package com.realburn2.real2.entity;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
 import jakarta.persistence.*;
 import lombok.*;
 
-/** 추천할 수 있는 작품. 목록은 data.sql에 있다. */
+/** 추천할 수 있는 작품. 목록은 contents.json에 있다. */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -31,4 +32,19 @@ public class Content {
     // 노래만 있다. 화면에서 바로 재생할 유튜브 영상의 번호
     @Column(length = 20)
     private String youtubeId;
+
+    @JsonCreator
+    public Content(ContentType type, String title, String creator, String situation, String youtubeId) {
+        this.type = type;
+        this.title = title;
+        this.creator = creator;
+        this.situation = situation;
+        this.youtubeId = youtubeId;
+    }
+
+    public void update(Content other) {
+        this.creator = other.creator;
+        this.situation = other.situation;
+        this.youtubeId = other.youtubeId;
+    }
 }

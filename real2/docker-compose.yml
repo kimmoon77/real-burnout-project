@@ -1,15 +1,14 @@
 services:
   db:
-    image: mysql:8.4
+    image: postgres:17
     environment:
-      MYSQL_DATABASE: real_burnout
-      MYSQL_USER: burnout
-      MYSQL_PASSWORD: ${DB_PASSWORD:?}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+      POSTGRES_DB: real_burnout
+      POSTGRES_USER: burnout
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
     volumes:
-      - db-data:/var/lib/mysql
+      - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u burnout -p$$MYSQL_PASSWORD"]
+      test: ["CMD", "pg_isready", "-U", "burnout", "-d", "real_burnout"]
       interval: 5s
       retries: 20
     restart: unless-stopped
@@ -21,7 +20,7 @@ services:
         condition: service_healthy
     environment:
       TZ: Asia/Seoul
-      DB_HOST: db
+      DB_URL: jdbc:postgresql://db:5432/real_burnout
       DB_PASSWORD: ${DB_PASSWORD:?}
       OPENAI_API_KEY: ${OPENAI_API_KEY:?}
     # 이 컴퓨터에서만 열린다. 밖에 공개할 때는 앞에 HTTPS를 처리하는 프록시를 둔다.
