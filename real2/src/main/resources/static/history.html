@@ -4,31 +4,78 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>전체 기록 - REAL_BURNOUT</title>
+    <title>지난 날들 - REAL BURNOUT</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
 </head>
 
 <body>
-    <main class="container">
+    <main class="days">
         <nav>
-            <a href="/">분석하기</a>
-            <a href="/stats.html">통계 보기</a>
-            <a href="/history.html" aria-current="page">전체 기록</a>
+            <a href="/">오늘</a>
+            <a href="/history.html" aria-current="page">지난 날들</a>
             <button type="button" id="logout">로그아웃</button>
         </nav>
-        <h1>나의 전체 기록</h1>
+        <h1>지난 날들</h1>
+        <p class="review" id="review"></p>
+        <section id="chart" class="chart" aria-label="최근 2주의 잠, 일과 공부, 스트레스 그래프"></section>
         <section id="list"></section>
     </main>
 
     <script type="module">
         const list = document.querySelector('#list');
+        const review = document.querySelector('#review');
+        const chart = document.querySelector('#chart');
+
+        const ROWS = [
+            { name: '잠', unit: '시간', key: 'sleepHours', max: 12, color: '#2f7f8f' },
+            { name: '일과 공부', unit: '시간', key: 'workHours', max: 16, color: '#b9791a' },
+            { name: '스트레스', unit: '점', key: 'stressScore', max: 10, color: '#c4522f' }
+        ];
+
+        function drawChart(days) {
+            ROWS.forEach(({ name, unit, key, max, color }) => {
+                const average = days.reduce((sum, day) => sum + day[key], 0) / days.length;
+                const title = element('h2', '', name);
+                title.append(element('span', '', `평균 ${average.toFixed(1)}${unit}`));
+                const bars = element('div', 'bars');
+                days.forEach(day => {
+                    const bar = element('div');
+                    const fill = element('i');
+                    // 위의 숫자 자리(20px)를 뺀 높이를 100%로 본다.
+                    fill.style.height = `calc((100% - 20px) * ${Math.min(day[key] / max, 1)})`;
+                    fill.style.background = color;
+                    bar.append(element('b', '', day[key]), fill);
+                    bars.append(bar);
+                });
+                chart.append(title, bars);
+            });
+            const dates = element('div', 'bars dates');
+            days.forEach(day => {
+                const [, month, date] = day.date.split('-').map(Number);
+                dates.append(element('div', '', `${month}/${date}`));
+            });
+            chart.append(element('span'), dates);
+        }
+
         try {
-            const logs = await api('/api/burnout/history');
-            logs.forEach(log => list.append(resultCard(log, true)));
-            if (logs.length === 0) list.append(element('p', 'guide', '아직 저장된 기록이 없습니다.'));
+            const [trend, logs] = await Promise.all([api('/api/burnout/trend'), api('/api/burnout/history')]);
+            review.textContent = logs.length ? trend.review : '아직 기록이 없어요. 오늘 하루부터 적어 보세요.';
+            if (trend.days.length) drawChart(trend.days);
+            logs.forEach(log => {
+                const card = element('article', log.state);
+                const works = element('ul');
+                works.append(
+                    element('li', '', `노래 ${log.song.title}, ${log.song.creator}`),
+                    element('li', '', `만화 ${log.manga.title}`),
+                    element('li', '', `게임 ${log.game.title}`));
+                const text = element('div');
+                text.append(element('p', 'diary', log.diaryText), element('p', 'reply', log.message), works);
+                card.append(element('h2', '', formatDay(log.createdAt)), text);
+                list.append(card);
+            });
         } catch (e) {
-            list.append(element('p', 'message', e.message));
+            review.textContent = e.message;
         }
     </script>
 </body>

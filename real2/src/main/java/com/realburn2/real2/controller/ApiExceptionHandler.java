@@ -2,6 +2,7 @@ package com.realburn2.real2.controller;
 
 import com.realburn2.real2.service.AnalysisFailedException;
 import com.realburn2.real2.service.DuplicateUsernameException;
+import com.realburn2.real2.service.LogNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -25,6 +26,12 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public Map<String, String> duplicateUsername() {
         return Map.of("message", "이미 사용 중인 아이디입니다.");
+    }
+
+    @ExceptionHandler(LogNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, String> logNotFound() {
+        return Map.of("message", "기록을 찾을 수 없습니다.");
     }
 
     @ExceptionHandler(AnalysisFailedException.class)

@@ -3,9 +3,10 @@ package com.realburn2.real2.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
-/** 하루 기록 한 건과 그 분석 결과 */
+/** 하루 기록 한 건과 그날의 추천 */
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -34,18 +35,20 @@ public class DailyLog {
     @Column(columnDefinition = "VARCHAR(255)")
     private BurnoutState state;
 
+    // AI가 건네는 한마디
     @Column(columnDefinition = "TEXT")
     private String summary;
 
-    // 추천 활동을 한 줄에 하나씩 저장한다.
-    @Column(columnDefinition = "TEXT")
-    private String actionPlan;
+    // 노래, 만화, 게임이 하나씩 들어간다.
+    @ElementCollection
+    @CollectionTable(name = "daily_log_recommendations", joinColumns = @JoinColumn(name = "log_id"))
+    private List<Recommendation> recommendations = new ArrayList<>();
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
     @Builder
     private DailyLog(Member member, Double sleepHours, Double workHours, Integer stressScore, String diaryText,
-            Integer riskScore, BurnoutState state, String summary, List<String> actionPlan) {
+            Integer riskScore, BurnoutState state, String summary) {
         this.member = member;
         this.sleepHours = sleepHours;
         this.workHours = workHours;
@@ -54,10 +57,10 @@ public class DailyLog {
         this.riskScore = riskScore;
         this.state = state;
         this.summary = summary;
-        this.actionPlan = String.join("\n", actionPlan);
     }
 
-    public List<String> getActionPlan() {
-        return actionPlan == null || actionPlan.isBlank() ? List.of() : actionPlan.lines().toList();
+    public void recommend(List<Recommendation> newRecommendations) {
+        recommendations.clear();
+        recommendations.addAll(newRecommendations);
     }
 }

@@ -2,6 +2,7 @@ package com.realburn2.real2.service;
 
 import com.realburn2.real2.dto.AnalysisResponse;
 import com.realburn2.real2.dto.AnalyzeRequest;
+import com.realburn2.real2.entity.Content;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -15,18 +16,26 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** OpenAI와 주고받는 일만 맡는다. */
 @Component
 public class OpenAiClient {
 
     private static final String SYSTEM_PROMPT = """
-            당신은 헬스케어 전문가입니다. 사용자의 하루 기록으로 번아웃 위험을 분석하세요.
+            사용자의 하루 기록을 읽고 다정한 친구처럼 짧게 답하세요. 진단이나 전문 상담은 하지 않습니다.
             반드시 다음 필드를 가진 JSON으로만 응답하세요.
-            riskScore: 0~100 정수
+            riskScore: 번아웃 위험 0~100 정수
             state: NORMAL, WARNING, BURNOUT 중 하나
-            summary: 한국어 한 줄 요약
-            actionPlan: 추천 활동 3가지를 담은 문자열 배열""";
+            message: 일기 내용을 짚어 주는 한국어 한두 문장. 존댓말로 쓰고 작품 이름은 말하지 않습니다.
+            song, manga, game: 아래 작품 목록에서 종류별로 하나씩 고른 {contentId, reason}
+
+            작품은 일기와 비슷한 상황을 다루거나, 비슷한 어려움을 이겨 내는 것으로 고르세요.
+            reason은 일기의 어떤 점과 작품의 어떤 점이 닮았는지 한국어 한 문장, 존댓말로 쓰세요.
+            작품에 대해서는 목록에 적힌 내용만 말하고, 가사나 줄거리를 지어내지 마세요.
+
+            작품 목록 (번호 | 종류 | 제목 | 다루는 상황)
+            """;
 
     private final RestClient restClient;
     private final JsonMapper jsonMapper;
@@ -50,11 +59,11 @@ public class OpenAiClient {
         this.model = model;
     }
 
-    public AnalysisResponse analyze(AnalyzeRequest request) {
+    public AnalysisResponse analyze(AnalyzeRequest request, List<Content> candidates) {
         Map<String, Object> body = Map.of(
                 "model", model,
                 "messages", List.of(
-                        Map.of("role", "system", "content", SYSTEM_PROMPT),
+                        Map.of("role", "system", "content", SYSTEM_PROMPT + catalog(candidates)),
                         Map.of("role", "user", "content", describe(request))),
                 "response_format", Map.of("type", "json_object"));
 
@@ -84,6 +93,12 @@ public class OpenAiClient {
             throw new AnalysisFailedException("AI 응답의 형식이 맞지 않음");
         }
         return analysis;
+    }
+
+    static String catalog(List<Content> contents) {
+        return contents.stream()
+                .map(c -> "%d | %s | %s | %s".formatted(c.getId(), c.getType(), c.getTitle(), c.getSituation()))
+                .collect(Collectors.joining("\n"));
     }
 
     static String describe(AnalyzeRequest request) {

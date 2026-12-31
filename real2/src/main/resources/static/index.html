@@ -4,60 +4,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>분석하기 - REAL_BURNOUT</title>
+    <title>오늘 - REAL BURNOUT</title>
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
 </head>
 
 <body>
-    <main class="container">
+    <main class="scene ask" id="scene">
         <nav>
-            <a href="/" aria-current="page">분석하기</a>
-            <a href="/stats.html">통계 보기</a>
-            <a href="/history.html">전체 기록</a>
+            <a href="/" aria-current="page">오늘</a>
+            <a href="/history.html">지난 날들</a>
             <button type="button" id="logout">로그아웃</button>
         </nav>
-        <h1>오늘의 번아웃 분석</h1>
-        <p class="guide">오늘의 컨디션을 기록하고 AI 분석을 받아 보세요.</p>
-        <form id="form">
-            <label>수면 시간 (시간)
-                <input name="sleepHours" type="number" min="0" max="24" step="0.5" placeholder="예: 6.5" required>
+        <div class="sun">
+            <svg class="record" viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="100" r="100" fill="#20272b" />
+                <g fill="none" stroke="#3b454a" stroke-width="1.5">
+                    <circle cx="100" cy="100" r="90" /><circle cx="100" cy="100" r="80" />
+                    <circle cx="100" cy="100" r="70" /><circle cx="100" cy="100" r="60" />
+                    <circle cx="100" cy="100" r="50" />
+                </g>
+                <circle cx="100" cy="100" r="36" fill="#d9572f" /><circle cx="100" cy="100" r="5" fill="#ffe3a3" />
+            </svg>
+        </div>
+        <svg class="hills" viewBox="0 0 1120 360" preserveAspectRatio="none" aria-hidden="true">
+            <path class="hill1" d="M0 70Q180-20 370 50T760 30T1120 60V360H0Z" />
+            <path class="hill2" d="M0 160Q260 60 520 160T1120 120V360H0Z" />
+            <path class="hill3" d="M0 260Q300 170 640 260T1120 230V360H0Z" />
+        </svg>
+
+        <header id="ask">
+            <h1>오늘 하루는<br>어떠셨어요?</h1>
+        </header>
+        <form id="form" class="panel">
+            <label>잠 (시간)
+                <input name="sleepHours" type="number" min="0" max="24" step="0.5" required>
             </label>
-            <label>업무/공부 시간 (시간)
-                <input name="workHours" type="number" min="0" max="24" step="0.5" placeholder="예: 8" required>
+            <label>일과 공부 (시간)
+                <input name="workHours" type="number" min="0" max="24" step="0.5" required>
             </label>
-            <label>스트레스 점수 (1~10)
+            <label>스트레스 (1~10)
                 <input name="stressScore" type="number" min="1" max="10" required>
             </label>
-            <label>오늘의 일기
-                <textarea name="diaryText" rows="4" maxlength="2000" placeholder="오늘 어떤 기분이었나요?" required></textarea>
+            <label class="tall">오늘 있었던 일
+                <textarea name="diaryText" rows="5" maxlength="2000" required></textarea>
             </label>
-            <button>AI 번아웃 분석하기</button>
+            <button type="button" id="voice" class="voice" aria-pressed="false" hidden>말로 적기</button>
+            <button>오늘의 추천 받기</button>
             <p class="message" id="message" role="alert"></p>
         </form>
-        <section id="result" aria-live="polite"></section>
+
+        <section id="song" class="song" aria-live="polite" hidden>
+            <h2>오늘의 당신에게 필요한 노래</h2>
+            <h1 data-text="song.title"></h1>
+            <p class="creator" data-text="song.creator"></p>
+            <p data-text="message"></p>
+            <p data-text="song.reason"></p>
+            <div class="player" id="player" hidden></div>
+            <a id="listen" target="_blank" rel="noopener">유튜브에서 찾아 듣기</a>
+        </section>
+        <section id="others" class="others" hidden>
+            <article>
+                <svg viewBox="0 0 150 200" aria-hidden="true">
+                        <rect x="8" width="142" height="200" rx="4" fill="#f4f1ea" />
+                        <rect width="142" height="200" rx="4" fill="#e88a5e" />
+                        <rect width="14" height="200" fill="#7a4b42" />
+                        <path d="M36 26h82a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H76l-26 20 8-20H36a6 6 0 0 1-6-6V32a6 6 0 0 1 6-6z" fill="#fff" />
+                        <g fill="#7a4b42">
+                            <circle cx="62" cy="59" r="5" /><circle cx="78" cy="59" r="5" /><circle cx="94" cy="59" r="5" />
+                            <rect x="30" y="128" width="94" height="48" rx="4" />
+                        </g>
+                    </svg>
+                <div>
+                    <h2>필요한 만화</h2>
+                    <strong data-text="manga.title"></strong>
+                    <p data-text="manga.reason"></p>
+                </div>
+            </article>
+            <article>
+                <svg viewBox="0 0 180 184" aria-hidden="true">
+                        <path d="M0 10A10 10 0 0 1 10 0h160a10 10 0 0 1 10 10v152l-22 22H22L0 162z" fill="#c26a55" />
+                        <rect x="26" y="28" width="128" height="96" rx="6" fill="#fff" />
+                        <g fill="#7a4b42">
+                            <path d="M54 66h16V50h16v16h16v16H86v16H70V82H54z" />
+                            <circle cx="122" cy="68" r="9" /><circle cx="136" cy="88" r="9" />
+                            <path d="M40 146h100v6H40zM40 160h100v6H40z" />
+                        </g>
+                    </svg>
+                <div>
+                    <h2>필요한 게임</h2>
+                    <strong data-text="game.title"></strong>
+                    <p data-text="game.reason"></p>
+                </div>
+            </article>
+            <button type="button" id="again">다른 추천 보기</button>
+            <p class="help" id="help" hidden>많이 힘들다면 혼자 견디지 마세요. 자살예방 상담전화 109에서 24시간 이야기할 수 있습니다.</p>
+        </section>
     </main>
 
     <script type="module">
+        import { playSong } from '/js/player.js';
+        import { setUpVoice } from '/js/voice.js';
+
+        const scene = document.querySelector('#scene');
         const form = document.querySelector('#form');
-        const button = form.querySelector('button');
+        const submit = form.querySelector('button:not([type])');
+        const again = document.querySelector('#again');
         const message = document.querySelector('#message');
-        const result = document.querySelector('#result');
+        let current;
+
+        const stopVoice = setUpVoice(document.querySelector('#voice'), form.elements.diaryText,
+            text => { message.textContent = text; });
+
+        function show(log) {
+            current = log;
+            document.querySelectorAll('[data-text]').forEach(node => {
+                node.textContent = node.dataset.text.split('.').reduce((value, key) => value[key], log);
+            });
+            document.querySelector('#listen').href = 'https://www.youtube.com/results?search_query='
+                + encodeURIComponent(`${log.song.creator} ${log.song.title}`);
+            document.querySelector('#ask').hidden = true;
+            form.hidden = true;
+            document.querySelector('#song').hidden = false;
+            document.querySelector('#others').hidden = false;
+            document.querySelector('#help').hidden = log.state !== 'BURNOUT';
+            scene.className = `scene ${log.state}`;
+            playSong(document.querySelector('#player'), document.querySelector('#listen'), log.song.youtubeId);
+        }
 
         form.addEventListener('submit', async event => {
             event.preventDefault();
+            stopVoice();
             message.textContent = '';
-            result.replaceChildren();
-            button.disabled = true;
-            button.textContent = '분석하는 중입니다';
+            submit.disabled = true;
+            submit.textContent = '일기를 읽고 있어요';
             try {
-                const log = await postJson('/api/burnout/analyze', Object.fromEntries(new FormData(form)));
-                result.append(resultCard(log, false));
+                show(await postJson('/api/burnout/analyze', Object.fromEntries(new FormData(form))));
+                scrollTo(0, 0);
             } catch (e) {
                 message.textContent = e.message;
             } finally {
-                button.disabled = false;
-                button.textContent = 'AI 번아웃 분석하기';
+                submit.disabled = false;
+                submit.textContent = '오늘의 추천 받기';
+            }
+        });
+
+        again.addEventListener('click', async () => {
+            again.disabled = true;
+            again.textContent = '다시 고르고 있어요';
+            try {
+                show(await api(`/api/burnout/${current.id}/recommend`, { method: 'POST' }));
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                again.disabled = false;
+                again.textContent = '다른 추천 보기';
             }
         });
     </script>

@@ -1,5 +1,3 @@
-const STATE_NAMES = { NORMAL: '양호', WARNING: '주의', BURNOUT: '번아웃 위험' };
-
 /** 서버에 요청을 보낸다. 실패하면 화면에 보여 줄 문장을 담은 Error를 던진다. */
 async function api(path, options = {}) {
     const token = document.cookie.split('; ').find(c => c.startsWith('XSRF-TOKEN='))?.split('=')[1];
@@ -43,22 +41,8 @@ function element(tag, className, text) {
     return node;
 }
 
-function resultCard(log, withDiary) {
-    const card = element('article', 'card');
-    if (withDiary) {
-        card.append(
-            element('div', 'date', new Date(log.createdAt).toLocaleString('ko-KR')),
-            element('p', 'diary', log.diaryText),
-            element('p', 'numbers', `수면 ${log.sleepHours}시간, 업무 ${log.workHours}시간, 스트레스 ${log.stressScore}/10`));
-    }
-    const score = element('p');
-    score.append(
-        element('span', `state ${log.state}`, STATE_NAMES[log.state] ?? '분석 없음'),
-        ` 위험 점수 ${log.riskScore ?? '-'}점`);
-    const actions = element('ul');
-    log.actionPlan.forEach(action => actions.append(element('li', '', action)));
-    card.append(score, element('p', '', log.summary), actions);
-    return card;
+function formatDay(createdAt) {
+    return new Date(createdAt).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 }
 
 document.querySelector('#logout')?.addEventListener('click', async () => {

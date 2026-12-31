@@ -21,14 +21,17 @@ class OpenAiClientTests {
                 Map.of("choices", List.of(Map.of("message", Map.of("content", content)))));
     }
 
+    private static final String PICKS = """
+            "song":{"contentId":1,"reason":"이유"},"manga":{"contentId":2,"reason":"이유"},\
+            "game":{"contentId":3,"reason":"이유"}""";
+
     @Test
     void 올바른_응답을_읽는다() {
-        var result = client.parse(reply("""
-                {"riskScore":72,"state":"WARNING","summary":"휴식이 필요합니다.","actionPlan":["산책","일찍 자기","쉬기"]}"""));
+        var result = client.parse(reply("{\"riskScore\":72,\"state\":\"WARNING\",\"message\":\"말\"," + PICKS + "}"));
 
         assertThat(result.riskScore()).isEqualTo(72);
         assertThat(result.state()).isEqualTo(BurnoutState.WARNING);
-        assertThat(result.actionPlan()).containsExactly("산책", "일찍 자기", "쉬기");
+        assertThat(result.song().contentId()).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -37,15 +40,17 @@ class OpenAiClientTests {
             "",
             "null",
             "{}",
-            "{\"riskScore\":150,\"state\":\"WARNING\",\"summary\":\"요약\",\"actionPlan\":[]}",
-            "{\"riskScore\":50,\"state\":\"TIRED\",\"summary\":\"요약\",\"actionPlan\":[]}" })
+            "{\"riskScore\":150,\"state\":\"WARNING\",\"message\":\"말\",PICKS}",
+            "{\"riskScore\":50,\"state\":\"TIRED\",\"message\":\"말\",PICKS}",
+            "{\"riskScore\":50,\"state\":\"WARNING\",\"message\":\"말\"}" })
     void 모양이_잘못된_응답은_거절한다(String content) {
-        assertThatThrownBy(() -> client.parse(reply(content))).isInstanceOf(AnalysisFailedException.class);
+        assertThatThrownBy(() -> client.parse(reply(content.replace("PICKS", PICKS))))
+                .isInstanceOf(AnalysisFailedException.class);
     }
 
     @Test
     void 서버에_연결하지_못하면_분석_실패로_알린다() {
-        assertThatThrownBy(() -> client.analyze(new AnalyzeRequest(5.0, 11.0, 8, "일기")))
+        assertThatThrownBy(() -> client.analyze(new AnalyzeRequest(5.0, 11.0, 8, "일기"), List.of()))
                 .isInstanceOf(AnalysisFailedException.class);
     }
 
