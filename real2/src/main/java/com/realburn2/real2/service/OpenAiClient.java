@@ -28,11 +28,17 @@ public class OpenAiClient {
             riskScore: 번아웃 위험 0~100 정수
             state: NORMAL, WARNING, BURNOUT 중 하나
             message: 일기 내용을 짚어 주는 한국어 한두 문장. 존댓말로 쓰고 작품 이름은 말하지 않습니다.
-            song, manga, game: 아래 작품 목록에서 종류별로 하나씩 고른 {contentId, reason}
+            song, manga, game: 종류별로 하나씩 {contentId, reason, newWork}
+            - contentId, reason: 아래 작품 목록에서 고른 번호와 이유. 항상 채웁니다.
+            - newWork: 목록은 참고만 하고, 목록에 없는 작품 가운데 일기에 더 잘 맞는 것을 떠올린
+              {title, creator, englishTitle, englishCreator, situation, reason}. 확실히 아는 작품이 없으면 null.
+              title, creator는 한국에서 부르는 제목과 만든 사람(노래는 가수),
+              englishTitle, englishCreator는 해외에 알려진 영어 제목과 만든 사람의 영어 이름,
+              situation은 작품이 다루는 상황 한 문장입니다.
 
             작품은 일기와 비슷한 상황을 다루거나, 비슷한 어려움을 이겨 내는 것으로 고르세요.
             reason은 일기의 어떤 점과 작품의 어떤 점이 닮았는지 한국어 한 문장, 존댓말로 쓰세요.
-            작품에 대해서는 목록에 적힌 내용만 말하고, 가사나 줄거리를 지어내지 마세요.
+            목록의 작품은 적힌 내용만 말하세요. 가사를 옮겨 적거나 줄거리를 지어내지 마세요.
 
             작품 목록 (번호 | 종류 | 제목 | 다루는 상황)
             """;
@@ -59,11 +65,12 @@ public class OpenAiClient {
         this.model = model;
     }
 
-    public AnalysisResponse analyze(AnalyzeRequest request, List<Content> candidates) {
+    /** @param shownTitles 이 기록에서 이미 보여 준 작품. newWork로 다시 고르지 않게 한다. */
+    public AnalysisResponse analyze(AnalyzeRequest request, List<Content> candidates, List<String> shownTitles) {
         Map<String, Object> body = Map.of(
                 "model", model,
                 "messages", List.of(
-                        Map.of("role", "system", "content", SYSTEM_PROMPT + catalog(candidates)),
+                        Map.of("role", "system", "content", SYSTEM_PROMPT + catalog(candidates) + alreadyShown(shownTitles)),
                         Map.of("role", "user", "content", describe(request))),
                 "response_format", Map.of("type", "json_object"));
 
@@ -99,6 +106,10 @@ public class OpenAiClient {
         return contents.stream()
                 .map(c -> "%d | %s | %s | %s".formatted(c.getId(), c.getType(), c.getTitle(), c.getSituation()))
                 .collect(Collectors.joining("\n"));
+    }
+
+    static String alreadyShown(List<String> titles) {
+        return titles.isEmpty() ? "" : "\n\n이미 보여 준 작품이라 newWork로 고르면 안 됩니다: " + String.join(", ", titles);
     }
 
     static String describe(AnalyzeRequest request) {

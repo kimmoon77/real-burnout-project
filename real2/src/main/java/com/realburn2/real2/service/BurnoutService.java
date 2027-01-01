@@ -19,6 +19,7 @@ import java.util.stream.Collectors;
 public class BurnoutService {
 
     private final OpenAiClient openAiClient;
+    private final WorkFinder workFinder;
     private final ContentRepository contentRepository;
     private final DailyLogRepository dailyLogRepository;
     private final MemberRepository memberRepository;
@@ -26,8 +27,8 @@ public class BurnoutService {
     /** 분석이 실패하면 예외가 나므로 결과 없는 기록은 저장되지 않는다. */
     public DailyLogResponse analyze(String username, AnalyzeRequest request) {
         Member member = memberRepository.findByUsername(username).orElseThrow();
-        List<Content> candidates = contentRepository.findAll();
-        AnalysisResponse analysis = openAiClient.analyze(request, candidates);
+        List<Content> candidates = contentRepository.findByDiscoveredFalseOrderById();
+        AnalysisResponse analysis = openAiClient.analyze(request, candidates, List.of());
 
         DailyLog log = DailyLog.builder()
                 .member(member)
@@ -39,7 +40,7 @@ public class BurnoutService {
                 .state(analysis.state())
                 .summary(analysis.message())
                 .build();
-        log.recommend(toRecommendations(analysis, candidates));
+        log.recommend(toRecommendations(analysis, candidates, log));
         dailyLogRepository.save(log);
         return DailyLogResponse.from(log);
     }
@@ -48,11 +49,12 @@ public class BurnoutService {
     public DailyLogResponse recommendAgain(String username, Long logId) {
         DailyLog log = dailyLogRepository.findOneOf(logId, username)
                 .orElseThrow(LogNotFoundException::new);
-        List<Content> candidates = notYetShown(log, contentRepository.findAll());
+        List<Content> candidates = notYetShown(log, contentRepository.findByDiscoveredFalseOrderById());
+        List<String> shownTitles = log.getRecommendations().stream().map(r -> r.getContent().getTitle()).toList();
         AnalysisResponse analysis = openAiClient.analyze(new AnalyzeRequest(log.getSleepHours(), log.getWorkHours(),
-                log.getStressScore(), log.getDiaryText()), candidates);
+                log.getStressScore(), log.getDiaryText()), candidates, shownTitles);
 
-        log.recommend(toRecommendations(analysis, candidates));
+        log.recommend(toRecommendations(analysis, candidates, log));
         dailyLogRepository.save(log);
         return DailyLogResponse.from(log);
     }
@@ -82,15 +84,25 @@ public class BurnoutService {
                 .toList();
     }
 
-    private static List<Recommendation> toRecommendations(AnalysisResponse analysis, List<Content> candidates) {
+    private List<Recommendation> toRecommendations(AnalysisResponse analysis, List<Content> candidates, DailyLog log) {
         return List.of(
-                toRecommendation(ContentType.SONG, analysis.song(), candidates),
-                toRecommendation(ContentType.MANGA, analysis.manga(), candidates),
-                toRecommendation(ContentType.GAME, analysis.game(), candidates));
+                toRecommendation(ContentType.SONG, analysis.song(), candidates, log),
+                toRecommendation(ContentType.MANGA, analysis.manga(), candidates, log),
+                toRecommendation(ContentType.GAME, analysis.game(), candidates, log));
+    }
+
+    /** 새 작품이 정말 있는 작품으로 확인되면 그것을, 아니면 목록에서 고른 작품을 추천한다. */
+    private Recommendation toRecommendation(ContentType type, Pick pick, List<Content> candidates, DailyLog log) {
+        Recommendation fromList = fromList(type, pick, candidates);
+        return workFinder.find(type, pick.newWork())
+                .filter(content -> log.getRecommendations().stream()
+                        .noneMatch(r -> r.getContent().getId().equals(content.getId())))
+                .map(content -> new Recommendation(content, pick.newWork().reason()))
+                .orElse(fromList);
     }
 
     /** AI가 목록에 없는 번호나 다른 종류의 작품을 골랐으면 쓰지 않는다. */
-    private static Recommendation toRecommendation(ContentType type, Pick pick, List<Content> candidates) {
+    private static Recommendation fromList(ContentType type, Pick pick, List<Content> candidates) {
         return candidates.stream()
                 .filter(content -> content.getType() == type && content.getId().equals(pick.contentId()))
                 .findFirst()

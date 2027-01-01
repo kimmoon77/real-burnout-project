@@ -34,6 +34,16 @@ class OpenAiClientTests {
         assertThat(result.song().contentId()).isEqualTo(1);
     }
 
+    @Test
+    void 목록_밖에서_고른_작품도_읽는다() {
+        String picks = PICKS.replace("\"contentId\":1,\"reason\":\"이유\"",
+                "\"contentId\":1,\"reason\":\"이유\",\"newWork\":{\"title\":\"새 노래\",\"creator\":\"가수\"}");
+        var result = client.parse(reply("{\"riskScore\":72,\"state\":\"WARNING\",\"message\":\"말\"," + picks + "}"));
+
+        assertThat(result.song().newWork().title()).isEqualTo("새 노래");
+        assertThat(result.manga().newWork()).isNull();
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "JSON이 아닌 글",
@@ -50,7 +60,7 @@ class OpenAiClientTests {
 
     @Test
     void 서버에_연결하지_못하면_분석_실패로_알린다() {
-        assertThatThrownBy(() -> client.analyze(new AnalyzeRequest(5.0, 11.0, 8, "일기"), List.of()))
+        assertThatThrownBy(() -> client.analyze(new AnalyzeRequest(5.0, 11.0, 8, "일기"), List.of(), List.of()))
                 .isInstanceOf(AnalysisFailedException.class);
     }
 

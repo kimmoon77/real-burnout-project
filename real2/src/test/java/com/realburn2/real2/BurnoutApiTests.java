@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.realburn2.real2.dto.AnalysisResponse;
+import com.realburn2.real2.dto.AnalysisResponse.NewWork;
 import com.realburn2.real2.dto.AnalysisResponse.Pick;
 import com.realburn2.real2.entity.BurnoutState;
 import com.realburn2.real2.entity.Content;
@@ -21,6 +22,7 @@ import com.realburn2.real2.repository.DailyLogRepository;
 import com.realburn2.real2.repository.MemberRepository;
 import com.realburn2.real2.service.AnalysisFailedException;
 import com.realburn2.real2.service.OpenAiClient;
+import com.realburn2.real2.service.WorkSearchClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,14 +46,16 @@ class BurnoutApiTests {
     @Autowired MemberRepository members;
     @Autowired ContentRepository contents;
     @MockitoBean OpenAiClient openAiClient;
+    @MockitoBean WorkSearchClient searchClient;
 
     @BeforeEach
     void setUp() throws Exception {
         logs.deleteAll();
         members.deleteAll();
+        contents.deleteAll(contents.findAll().stream().filter(Content::isDiscovered).toList());
         signup("minsu", "password1").andExpect(status().isCreated());
         signup("jiyoung", "password2").andExpect(status().isCreated());
-        when(openAiClient.analyze(any(), anyList())).thenAnswer(call -> {
+        when(openAiClient.analyze(any(), anyList(), anyList())).thenAnswer(call -> {
             List<Content> candidates = call.getArgument(1);
             return answer(firstOf(candidates, ContentType.SONG), firstOf(candidates, ContentType.MANGA),
                     firstOf(candidates, ContentType.GAME));
@@ -115,7 +119,7 @@ class BurnoutApiTests {
 
     @Test
     void AI가_목록에_없는_작품을_고르면_저장하지_않는다() throws Exception {
-        doReturn(answer(999_999L, 999_999L, 999_999L)).when(openAiClient).analyze(any(), anyList());
+        doReturn(answer(999_999L, 999_999L, 999_999L)).when(openAiClient).analyze(any(), anyList(), anyList());
 
         analyze("minsu", LOG.formatted("야근")).andExpect(status().isBadGateway());
         assertThat(logs.count()).isZero();
@@ -143,7 +147,55 @@ class BurnoutApiTests {
 
     private static AnalysisResponse answer(Long song, Long manga, Long game) {
         return new AnalysisResponse(72, BurnoutState.WARNING, "오늘은 쉬어도 괜찮아요.",
-                new Pick(song, "닮은 상황이에요."), new Pick(manga, "닮은 상황이에요."), new Pick(game, "닮은 상황이에요."));
+                new Pick(song, "닮은 상황이에요.", null), new Pick(manga, "닮은 상황이에요.", null),
+                new Pick(game, "닮은 상황이에요.", null));
+    }
+
+    /** 노래만 목록 밖에서도 떠올린 AI의 답 */
+    private void aiAlsoSuggests(String title, String creator) {
+        doAnswer(call -> {
+            List<Content> candidates = call.getArgument(1);
+            AnalysisResponse a = answer(firstOf(candidates, ContentType.SONG), firstOf(candidates, ContentType.MANGA),
+                    firstOf(candidates, ContentType.GAME));
+            var work = new NewWork(title, creator, null, null, "지친 사람을 위로한다.", "새로 찾은 이유예요.");
+            return new AnalysisResponse(a.riskScore(), a.state(), a.message(),
+                    new Pick(a.song().contentId(), a.song().reason(), work), a.manga(), a.game());
+        }).when(openAiClient).analyze(any(), anyList(), anyList());
+    }
+
+    @Test
+    void 목록에_없어도_확인된_작품은_추천한다() throws Exception {
+        aiAlsoSuggests("새 노래", "새 가수");
+        when(searchClient.exists(eq(ContentType.SONG), any())).thenReturn(true);
+
+        analyze("minsu", LOG.formatted("야근")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.song.title").value("새 노래"))
+                .andExpect(jsonPath("$.song.reason").value("새로 찾은 이유예요."))
+                .andExpect(jsonPath("$.manga.title").value(content(ContentType.MANGA, 0).getTitle()));
+        assertThat(contents.findByDiscoveredFalseOrderById()).noneMatch(c -> c.getTitle().equals("새 노래"));
+
+        // 같은 작품을 또 떠올리면 이미 보여 준 것이므로 목록의 작품을 보여 준다.
+        recommendAgain("minsu").andExpect(status().isOk())
+                .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 0).getTitle()));
+    }
+
+    @Test
+    void 확인되지_않은_작품_대신_목록의_작품을_추천한다() throws Exception {
+        aiAlsoSuggests("세상에 없는 노래", "아무개");
+
+        analyze("minsu", LOG.formatted("야근")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 0).getTitle()))
+                .andExpect(jsonPath("$.song.reason").value("닮은 상황이에요."));
+        assertThat(contents.findAll()).noneMatch(Content::isDiscovered);
+    }
+
+    @Test
+    void 제목만_같고_만든_사람이_다르면_섞지_않는다() throws Exception {
+        aiAlsoSuggests(content(ContentType.SONG, 1).getTitle(), "다른 가수");
+        when(searchClient.exists(any(), any())).thenReturn(true);
+
+        analyze("minsu", LOG.formatted("야근")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.song.title").value(content(ContentType.SONG, 0).getTitle()));
     }
 
     private static Long firstOf(List<Content> candidates, ContentType type) {
@@ -175,7 +227,7 @@ class BurnoutApiTests {
 
     @Test
     void 분석에_실패하면_저장하지_않는다() throws Exception {
-        doThrow(new AnalysisFailedException("내부 원인")).when(openAiClient).analyze(any(), anyList());
+        doThrow(new AnalysisFailedException("내부 원인")).when(openAiClient).analyze(any(), anyList(), anyList());
 
         analyze("minsu", LOG.formatted("일기"))
                 .andExpect(status().isBadGateway())
