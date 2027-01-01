@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>로그인 - REAL BURNOUT</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+</head>
+
+<body>
+    <main class="scene ask">
+        <div class="sun" aria-hidden="true"></div>
+        <svg class="hills" viewBox="0 0 1120 360" preserveAspectRatio="none" aria-hidden="true">
+            <path class="hill1" d="M0 70Q180-20 370 50T760 30T1120 60V360H0Z" />
+            <path class="hill2" d="M0 160Q260 60 520 160T1120 120V360H0Z" />
+            <path class="hill3" d="M0 260Q300 170 640 260T1120 230V360H0Z" />
+        </svg>
+        <header>
+            <h1>오늘의 당신에게<br>필요한 노래</h1>
+            <p>하루를 적으면 마음에 맞는 노래와 만화, 게임을 골라 드려요.</p>
+        </header>
+        <form id="form" class="panel">
+            <label class="tall">아이디
+                <input name="username" autocomplete="username" required>
+            </label>
+            <label class="tall">비밀번호
+                <input name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <button>로그인</button>
+            <button type="button" id="signup" class="plain">이 아이디로 가입하기</button>
+            <p class="message" id="message" role="alert"></p>
+        </form>
+    </main>
+
+    <script type="module">
+        const form = document.querySelector('#form');
+        const message = document.querySelector('#message');
+
+        async function login() {
+            await api('/api/login', { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+            location.href = '/';
+        }
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            try {
+                await login();
+            } catch (e) {
+                message.textContent = e.status === 401 ? '아이디나 비밀번호가 맞지 않습니다.' : e.message;
+            }
+        });
+
+        document.querySelector('#signup').addEventListener('click', async () => {
+            if (!form.reportValidity()) return;
+            try {
+                await postJson('/api/signup', Object.fromEntries(new FormData(form)));
+                await login();
+            } catch (e) {
+                message.textContent = e.message;
+            }
+        });
+    </script>
+</body>
+
+</html>

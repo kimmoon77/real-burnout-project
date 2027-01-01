@@ -1,0 +1,584 @@
+@font-face {
+    font-family: 'Pretendard';
+    src: url('/fonts/PretendardVariable.woff2') format('woff2');
+    font-weight: 45 920;
+    font-display: swap;
+}
+
+/* 하늘색은 그날의 상태를 따라간다: 맑음(NORMAL), 노을(WARNING), 밤(BURNOUT) */
+:root,
+.WARNING {
+    --sky1: #e88a5e;
+    --sky2: #ef9862;
+    --sky3: #f4a56b;
+    --hill1: #c26a55;
+    --hill2: #7a4b42;
+    --sun: #ffe3a3;
+    --on-sky: #23292d;
+    --sun-drop: 0px;
+}
+
+.NORMAL {
+    --sky1: #8fc7d3;
+    --sky2: #a6d3d9;
+    --sky3: #bfe0df;
+    --hill1: #6fa287;
+    --hill2: #3f7365;
+    --sun: #ffd766;
+    --sun-drop: -70px;
+}
+
+.BURNOUT {
+    --sky1: #16303f;
+    --sky2: #1c3b4b;
+    --sky3: #244858;
+    --hill1: #2f5866;
+    --hill2: #23434f;
+    --sun: #e9e4cf;
+    --on-sky: #fff;
+    --sun-drop: 40px;
+}
+
+:root {
+    --ground: #2b3a42;
+    --paper: #fffdfb;
+    --ink: #23292d;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 18px/1.6 'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+p,
+ul {
+    margin: 0;
+}
+
+:focus-visible {
+    outline: 3px solid #2b6cb0;
+    outline-offset: 2px;
+}
+
+button {
+    padding: 15px 24px;
+    border: none;
+    border-radius: 12px;
+    background: var(--ground);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+button:hover {
+    filter: brightness(1.12);
+}
+
+button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+
+nav {
+    grid-area: nav;
+    z-index: 2;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+}
+
+nav a,
+nav button {
+    padding: 4px 0;
+    background: none;
+    color: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+nav a[aria-current],
+nav a:hover,
+nav button:hover {
+    text-decoration: underline;
+    text-underline-offset: 6px;
+    text-decoration-thickness: 2px;
+}
+
+nav button {
+    margin-left: auto;
+}
+
+/* 풍경 */
+.scene {
+    position: relative;
+    display: grid;
+    grid-template: 'nav nav' auto 'left right' 1fr 'bottom bottom' auto / 1fr 1fr;
+    gap: 24px 48px;
+    min-height: 100vh;
+    padding: 28px max(5vw, calc(50vw - 620px)) 44px;
+    overflow: hidden;
+    background: linear-gradient(var(--sky1) 28%, var(--sky2) 28% 44%, var(--sky3) 44%);
+    color: var(--on-sky);
+}
+
+.hills {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 46%;
+    overflow: visible;
+}
+
+.hill1 {
+    fill: var(--hill1);
+}
+
+.hill2 {
+    fill: var(--hill2);
+}
+
+.hill3 {
+    fill: var(--ground);
+}
+
+.sun {
+    grid-area: right;
+    place-self: center;
+    display: grid;
+    place-items: center;
+    width: min(392px, 34vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--sun);
+    transform: translateY(var(--sun-drop));
+}
+
+.record {
+    z-index: 1;
+    width: 76%;
+}
+
+.ask .record {
+    display: none;
+}
+
+.ask header {
+    grid-area: left;
+    z-index: 1;
+    padding-top: 5vh;
+}
+
+.ask h1 {
+    font-size: clamp(34px, 4.4vw, 60px);
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+.ask header p {
+    max-width: 24em;
+    margin-top: 16px;
+}
+
+.ask .sun {
+    grid-area: left;
+    place-self: end;
+    width: 220px;
+    margin-bottom: 24vh;
+}
+
+.panel {
+    grid-area: right;
+    z-index: 1;
+    place-self: center end;
+    width: min(440px, 100%);
+    padding: 32px 30px 20px;
+    border-radius: 24px;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+.panel label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-weight: 600;
+}
+
+.panel label.tall {
+    display: block;
+}
+
+.panel input,
+.panel textarea {
+    width: 130px;
+    padding: 10px 14px;
+    border: 1.5px solid #8b7f77;
+    border-radius: 10px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.panel .tall input,
+.panel .tall textarea {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    resize: vertical;
+}
+
+.panel button {
+    width: 100%;
+}
+
+.panel button.plain {
+    margin-top: 6px;
+    background: none;
+    color: var(--ink);
+}
+
+.panel .voice {
+    margin: -4px 0 12px;
+    border: 1.5px solid #8b7f77;
+    background: #fff;
+    color: var(--ink);
+}
+
+.panel .voice[aria-pressed='true'] {
+    border-color: #b3261e;
+    background: #b3261e;
+    color: #fff;
+}
+
+.message {
+    min-height: 1.6em;
+    margin-top: 10px;
+    color: #b3261e;
+    font-size: 16px;
+}
+
+/* 추천 결과 */
+.song {
+    grid-area: left;
+    z-index: 1;
+    padding-top: 8px;
+}
+
+.song h2 {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.song h1 {
+    margin: 4px 0;
+    font-size: clamp(40px, 5vw, 72px);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+}
+
+.song .creator {
+    margin-bottom: 14px;
+    font-size: 22px;
+}
+
+.song p + p {
+    margin-top: 8px;
+}
+
+.song a {
+    display: inline-block;
+    margin-top: 16px;
+    color: inherit;
+    font-weight: 700;
+    text-underline-offset: 5px;
+}
+
+.player {
+    width: min(420px, 100%);
+    aspect-ratio: 16 / 9;
+    margin-top: 18px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+
+.player iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+.others {
+    grid-area: bottom;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 20px 32px;
+    align-items: end;
+    padding-top: 48px;
+    color: #fff;
+}
+
+.others article {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+}
+
+.others svg {
+    flex: none;
+    height: 104px;
+}
+
+.others h2 {
+    color: #d5dee1;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.others strong {
+    font-size: 22px;
+    line-height: 1.35;
+}
+
+.others p {
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+.others button {
+    background: #ffe3a3;
+    color: var(--ink);
+}
+
+.others .help {
+    grid-column: 1 / -1;
+}
+
+/* 지난 날들 */
+.days {
+    min-height: 100vh;
+    padding: 28px max(5vw, calc(50vw - 480px)) 60px;
+    background: var(--paper);
+}
+
+.days h1 {
+    margin-top: 40px;
+    font-size: 40px;
+    letter-spacing: -0.02em;
+}
+
+.review {
+    margin: 10px 0 28px;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.chart {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 18px 20px;
+    margin-bottom: 40px;
+}
+
+.chart h2 {
+    align-self: end;
+    padding: 0;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    line-height: 1.4;
+}
+
+.chart h2 span {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.bars {
+    display: flex;
+    gap: 6px;
+}
+
+.bars div {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-width: 64px;
+    height: 120px;
+    text-align: center;
+}
+
+.bars b {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.bars i {
+    flex: none;
+    min-height: 3px;
+    border-radius: 4px 4px 0 0;
+}
+
+.bars.dates div {
+    height: auto;
+    font-size: 13px;
+}
+
+.days article {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 20px;
+    padding: 24px 0;
+}
+
+.days article h2 {
+    align-self: start;
+    padding: 8px 0;
+    border-radius: 10px;
+    background: var(--sky1);
+    color: var(--on-sky);
+    font-size: 17px;
+    text-align: center;
+}
+
+.diary {
+    white-space: pre-wrap;
+    font-weight: 600;
+}
+
+.reply {
+    margin: 4px 0 10px;
+}
+
+.days ul {
+    padding-left: 20px;
+    font-size: 16px;
+}
+
+@media (max-width: 760px) {
+    body {
+        font-size: 17px;
+    }
+
+    .scene {
+        grid-template: 'nav' auto 'left' auto 'right' 1fr 'bottom' auto / 1fr;
+        gap: 20px;
+        padding: 20px 24px 32px;
+    }
+
+    .ask header {
+        padding: 12px 0 0;
+    }
+
+    .ask .sun {
+        width: 130px;
+        margin-bottom: 0;
+    }
+
+    .panel {
+        place-self: start stretch;
+        width: 100%;
+        padding: 24px 20px 12px;
+    }
+
+    .sun {
+        width: 220px;
+    }
+
+    .record {
+        width: 72%;
+    }
+
+    .scene {
+        --sun-drop: 0px;
+    }
+
+    .hills {
+        height: 560px;
+    }
+
+    .others {
+        grid-template-columns: 1fr;
+        margin: 40px -24px -32px;
+        padding: 24px 24px 32px;
+        background: var(--ground);
+    }
+
+    .review {
+        font-size: 20px;
+    }
+
+    .chart {
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .chart > span {
+        display: none;
+    }
+
+    .chart h2 {
+        justify-self: start;
+        padding: 12px 0 0;
+    }
+
+    .chart h2 span {
+        display: inline;
+        margin-left: 10px;
+    }
+
+    .bars {
+        gap: 3px;
+    }
+
+    .bars div {
+        height: 96px;
+    }
+
+    .bars b {
+        font-size: 12px;
+    }
+
+    .bars.dates div {
+        font-size: 10px;
+    }
+
+    .days article {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .days article h2 {
+        justify-self: start;
+        padding: 6px 16px;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sun {
+        transition: transform 1.2s ease-out;
+    }
+}

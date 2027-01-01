@@ -3,141 +3,80 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>REAL_BURNOUT 전체 기록</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            background: #f0f2f5;
-            padding: 40px;
-        }
-
-        .container {
-            max-width: 800px;
-            margin: auto;
-            background: white;
-            padding: 30px;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-        }
-
-        h1 {
-            text-align: center;
-            color: #1a73e8;
-        }
-
-        .nav {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-
-        a {
-            color: #1a73e8;
-            text-decoration: none;
-            margin: 0 15px;
-            font-weight: bold;
-        }
-
-        .card {
-            background: #fff;
-            padding: 20px;
-            margin-bottom: 15px;
-            border-radius: 10px;
-            border: 1px solid #e0e0e0;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
-        }
-
-        .date {
-            color: #888;
-            font-size: 0.9em;
-            margin-bottom: 10px;
-        }
-
-        .NORMAL {
-            color: #1e8e3e;
-            font-weight: bold;
-        }
-
-        .WARNING {
-            color: #f9ab00;
-            font-weight: bold;
-        }
-
-        .BURNOUT {
-            color: #d93025;
-            font-weight: bold;
-        }
-
-        .summary-box {
-            margin-top: 15px;
-            background: #f9f9f9;
-            padding: 15px;
-            border-radius: 8px;
-            font-size: 0.95em;
-            line-height: 1.5;
-            color: #333;
-        }
-
-        .diary-text {
-            font-style: italic;
-            color: #555;
-            margin-bottom: 10px;
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>지난 날들 - REAL BURNOUT</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
 </head>
 
 <body>
-    <div class="container">
-        <div class="nav">
-            <a href="/">🏠 분석하기</a> | <a href="/stats.html">📈 통계 보기</a>
-        </div>
-        <h1>📜 나의 전체 기록</h1>
-        <hr>
-        <div id="log-list">
-        </div>
-    </div>
+    <main class="days">
+        <nav>
+            <a href="/">오늘</a>
+            <a href="/history.html" aria-current="page">지난 날들</a>
+            <button type="button" id="logout">로그아웃</button>
+        </nav>
+        <h1>지난 날들</h1>
+        <p class="review" id="review"></p>
+        <section id="chart" class="chart" aria-label="최근 2주의 잠, 일과 공부, 스트레스 그래프"></section>
+        <section id="list"></section>
+    </main>
 
-    <script>
-        async function loadHistory() {
-            try {
-                // 서버에서 전체 기록 데이터 가져오기
-                const response = await fetch('/api/burnout/history');
-                const data = await response.json();
+    <script type="module">
+        const list = document.querySelector('#list');
+        const review = document.querySelector('#review');
+        const chart = document.querySelector('#chart');
 
-                const list = document.getElementById('log-list');
+        const ROWS = [
+            { name: '잠', unit: '시간', key: 'sleepHours', max: 12, color: '#2f7f8f' },
+            { name: '일과 공부', unit: '시간', key: 'workHours', max: 16, color: '#b9791a' },
+            { name: '스트레스', unit: '점', key: 'stressScore', max: 10, color: '#c4522f' }
+        ];
 
-                if (data.length === 0) {
-                    list.innerHTML = "<p style='text-align:center; color:#888;'>아직 저장된 기록이 없습니다.</p>";
-                    return;
-                }
-
-                // 최신 기록이 맨 위로 오도록 배열을 뒤집습니다 (역순 정렬)
-                data.reverse().forEach(log => {
-                    // 날짜를 보기 편하게 변환 (예: 2026. 2. 25. 오후 1:30:00)
-                    const dateObj = new Date(log.createdAt);
-                    const dateStr = dateObj.toLocaleString('ko-KR');
-
-                    // 화면에 카드 형태로 추가
-                    list.innerHTML += `
-                        <div class="card">
-                            <div class="date">📅 ${dateStr}</div>
-                            <div style="font-size: 1.1em;">
-                                AI 진단 상태: <span class="${log.state}">${log.state}</span> 
-                                (위험도: <strong>${log.riskScore}점</strong>)
-                            </div>
-                            <div class="summary-box">
-                                <div class="diary-text">" ${log.diaryText} "</div>
-                                <strong>💡 AI 요약:</strong> ${log.summary}
-                            </div>
-                        </div>
-                    `;
+        function drawChart(days) {
+            ROWS.forEach(({ name, unit, key, max, color }) => {
+                const average = days.reduce((sum, day) => sum + day[key], 0) / days.length;
+                const title = element('h2', '', name);
+                title.append(element('span', '', `평균 ${average.toFixed(1)}${unit}`));
+                const bars = element('div', 'bars');
+                days.forEach(day => {
+                    const bar = element('div');
+                    const fill = element('i');
+                    // 위의 숫자 자리(20px)를 뺀 높이를 100%로 본다.
+                    fill.style.height = `calc((100% - 20px) * ${Math.min(day[key] / max, 1)})`;
+                    fill.style.background = color;
+                    bar.append(element('b', '', day[key]), fill);
+                    bars.append(bar);
                 });
-            } catch (e) {
-                console.error("데이터를 불러오는데 실패했습니다.", e);
-            }
+                chart.append(title, bars);
+            });
+            const dates = element('div', 'bars dates');
+            days.forEach(day => {
+                const [, month, date] = day.date.split('-').map(Number);
+                dates.append(element('div', '', `${month}/${date}`));
+            });
+            chart.append(element('span'), dates);
         }
 
-        // 페이지가 열리자마자 기록 불러오기 실행
-        loadHistory();
+        try {
+            const [trend, logs] = await Promise.all([api('/api/burnout/trend'), api('/api/burnout/history')]);
+            review.textContent = logs.length ? trend.review : '아직 기록이 없어요. 오늘 하루부터 적어 보세요.';
+            if (trend.days.length) drawChart(trend.days);
+            logs.forEach(log => {
+                const card = element('article', log.state);
+                const works = element('ul');
+                works.append(
+                    element('li', '', `노래 ${log.song.title}, ${log.song.creator}`),
+                    element('li', '', `만화 ${log.manga.title}`),
+                    element('li', '', `게임 ${log.game.title}`));
+                const text = element('div');
+                text.append(element('p', 'diary', log.diaryText), element('p', 'reply', log.message), works);
+                card.append(element('h2', '', formatDay(log.createdAt)), text);
+                list.append(card);
+            });
+        } catch (e) {
+            review.textContent = e.message;
+        }
     </script>
 </body>
 

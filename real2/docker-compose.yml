@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: real_burnout
+      POSTGRES_USER: burnout
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "burnout", "-d", "real_burnout"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Seoul
+      DB_URL: jdbc:postgresql://db:5432/real_burnout
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?}
+    # 이 컴퓨터에서만 열린다. 밖에 공개할 때는 앞에 HTTPS를 처리하는 프록시를 둔다.
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+volumes:
+  db-data:
